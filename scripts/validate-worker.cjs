@@ -1,0 +1,18 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const hosting = JSON.parse(fs.readFileSync("dist/.openai/hosting.json", "utf8"));
+assert.equal(hosting.project_id, "appgprj_6ada856fe518819199ccacdb43a63b9e");
+assert.equal(hosting.static, undefined);
+assert.deepEqual(hosting.capabilities, ["mcp"]);
+assert.equal(hosting.d1, "DB");
+assert.ok(fs.statSync("dist/server/index.js").size > 1000);
+assert.ok(fs.statSync("dist/server/assets.js").size > 1000);
+assert.ok(fs.statSync("dist/server/spec.js").size > 1000);
+const worker = fs.readFileSync("dist/server/index.js", "utf8").replace('import { ASSETS } from "./assets.js";', "const ASSETS={};").replace('import { SPEC } from "./spec.js";', "const SPEC={dimensions:[],statuses:[],reportSchema:{recordTypes:[]}};").replace("export default", "globalThis.worker=");
+new vm.Script(worker);
+const assets = fs.readFileSync("dist/server/assets.js", "utf8");
+assert.match(assets, /FDE Launchpad/);
+assert.match(assets, /FDE-Launchpad\.html/);
+assert.match(assets, /conformance-spec\.js/);
+console.log("PASS: Worker entry, MCP capability, pinned specification, embedded assets, and hosting manifest validated.");
