@@ -1,0 +1,185 @@
+{
+  "version": "2026.11.30",
+  "source": {
+    "issue": "REQ-1895",
+    "commentId": "324911",
+    "url": "https://servco.atlassian.net/browse/REQ-1895?focusedCommentId=324911",
+    "reportedAt": "2026-11-23",
+    "reviewedAt": "2026-11-30"
+  },
+  "purpose": "Validation contract for apps produced by Stacie’s databricks-app-provisioning skill. Planned executor: a Databricks app and MCP server.",
+  "statuses": [
+    "pass",
+    "fail",
+    "needs_review",
+    "not_applicable",
+    "not_run"
+  ],
+  "resultFields": [
+    "check_id",
+    "rules_version",
+    "project",
+    "commit",
+    "stage",
+    "status",
+    "evidence",
+    "blocker",
+    "next_action",
+    "owner"
+  ],
+  "rules": [
+    {
+      "id": "FDE-PROV-001",
+      "title": "Repository and branch protections",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Azure DevOps repository; main and development branches; repository and branch protections",
+      "evidence": "Read repository metadata, both refs, and policy settings. Record the repository ID and relevant policy evidence; a local checkout alone is insufficient."
+    },
+    {
+      "id": "FDE-PROV-002",
+      "title": "Local Databricks App / AppKit scaffold",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Local application files, package scripts, selected Databricks profile, and scaffold record",
+      "evidence": "Inspect local entry points, AppKit configuration, package manager, and OS-compatible scripts. Record the selected profile and evidence that scaffolding used --run none. No app start or deployment is required."
+    },
+    {
+      "id": "FDE-PROV-003",
+      "title": "Delegated Entra registration scaffold",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Graph Bicep under infra/azure/entra/",
+      "evidence": "Inspect the generated Bicep and delegated permission declarations. This proves the scaffold exists; it does not prove an Entra application was created."
+    },
+    {
+      "id": "FDE-PROV-004",
+      "title": "Non-secret Azure DevOps variable group",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Per-app variable group with ENTRA_CLIENT_ID and ENTRA_TENANT_ID",
+      "evidence": "Read non-secret metadata. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; record it as pending runtime configuration, not a completed registration."
+    },
+    {
+      "id": "FDE-PROV-005",
+      "title": "Pipeline files and documentation",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Infrastructure and app deployment YAML, pipeline README, and .env.example",
+      "evidence": "Inspect generated paths and variable references. Confirm development maps to <app-name>-dev and main maps to <app-name>; this validates configuration intent only."
+    },
+    {
+      "id": "FDE-PROV-006",
+      "title": "Feature branch and PR handoff",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / reviewer",
+      "expected": "Feature branch, PR, and completion into development",
+      "evidence": "Read branch and PR metadata and compare the assessed commit. Record PR status; an open PR remains pending handoff until completion is evidenced."
+    },
+    {
+      "id": "FDE-PROV-007",
+      "title": "Azure DevOps pipeline definitions",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Pipeline definitions referring to YAML on development",
+      "evidence": "Read definition IDs, repository, YAML paths, and branch. Verify the creation workflow uses --skip-run true; a definition is not evidence of a pipeline run."
+    },
+    {
+      "id": "FDE-PROV-008",
+      "title": "Infrastructure output handoff in YAML",
+      "implementation": "Implemented in YAML; requires pipeline run",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "infra-entra.yml output mapping to applicationId / tenantId and the variable group",
+      "evidence": "Inspect the YAML output/write-back path. Validate the wiring now; successful output values require evidence from an authorized infrastructure run."
+    },
+    {
+      "id": "FDE-PROV-009",
+      "title": "Administrator setup handoff",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev / TIS",
+      "expected": "Documented service connection, Graph, variable group manage, and OAuth token requirements",
+      "evidence": "Confirm the handoff names each required action and an owner. Documented requirements do not establish that the permissions have been granted."
+    },
+    {
+      "id": "FDE-PROV-010",
+      "title": "Live Entra registration execution",
+      "implementation": "Future / operator-triggered; pending TIS consent",
+      "stage": "runtime",
+      "owner": "TIS / authorized operator",
+      "expected": "Approved infra service connection, pipeline run, and Entra registration ID",
+      "evidence": "Requires TIS admin consent on the infrastructure service connection, followed by an operator-triggered run. Read run results and resulting identity evidence when available."
+    },
+    {
+      "id": "FDE-PROV-011",
+      "title": "Variable group manage permission",
+      "implementation": "Future automation; manual admin action",
+      "stage": "runtime",
+      "owner": "Administrator",
+      "expected": "Infra pipeline identity granted manage permission on the app variable group",
+      "evidence": "Read the relevant permission grant. Creation of the variable group does not prove the pipeline can update it."
+    },
+    {
+      "id": "FDE-PROV-012",
+      "title": "Databricks deployment identity",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "App Dev / platform administrator",
+      "expected": "Approved app deployment service connection or workload identity",
+      "evidence": "Verify the deployment identity and its approval independently from the FDE's personal Databricks login."
+    },
+    {
+      "id": "FDE-PROV-013",
+      "title": "Databricks workspace authorization",
+      "implementation": "Future / admin action",
+      "stage": "runtime",
+      "owner": "DVAA / workspace administrator",
+      "expected": "Deployment identity permission to deploy/manage the target app",
+      "evidence": "Read target-specific workspace authorization. Do not infer it from successful authentication or repository access."
+    },
+    {
+      "id": "FDE-PROV-014",
+      "title": "Application deployment execution",
+      "implementation": "Future / pipeline execution",
+      "stage": "runtime",
+      "owner": "Authorized operator",
+      "expected": "Successful run for development → <app-name>-dev or main → <app-name>",
+      "evidence": "Read the run, target, deployed commit, and app state. Generated YAML or pipeline definitions alone cannot pass this gate."
+    },
+    {
+      "id": "FDE-PROV-015",
+      "title": "Redirect URI finalization",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "Entra administrator / app owner",
+      "expected": "Entra redirect URIs matching the resulting Databricks App URL",
+      "evidence": "Check only after an app URL exists; inspect the configured URI and target environment."
+    },
+    {
+      "id": "FDE-PROV-016",
+      "title": "Production promotion",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "Release owner / approver",
+      "expected": "Main-branch promotion, approvals/checks, and production redirect URIs",
+      "evidence": "Require target-specific approval, deployed commit, and runtime evidence. Passing scaffold checks never grants release approval."
+    },
+    {
+      "id": "FDE-PROV-017",
+      "title": "App-only credentials and Key Vault",
+      "implementation": "Deferred / outside delegated-only scope",
+      "stage": "deferred",
+      "owner": "Architecture / TIS / platform owner",
+      "expected": "Application permissions, client secrets, and Key Vault design",
+      "evidence": "Record as outside this pilot's delegated-only scope. If the app requires this path, flag a scope decision; do not generate or request secrets."
+    }
+  ]
+}

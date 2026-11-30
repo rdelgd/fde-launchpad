@@ -227,6 +227,7 @@ header{font-size:14px}
  const format='fde-launchpad-progress',version=1;
  const keys=['cohort','entra','databricks','admin','repo','openai','vscode','codex','api-auth','node','npm','plugin','cli','auth','skills','mcp','tools','identity','discovery','permissions'];
  const conformanceKeys=['conformance-app','conformance-repo','conformance-repo-url','conformance-branch','conformance-provider','conformance-scan-time','conformance-verdict','structure','bundle','identity','data','api','experience','quality','operations'].flatMap(key=>key.startsWith('conformance-')?[key]:['conformance-'+key+'-status','conformance-'+key+'-evidence']);
+ keys.push(...Array.from({length:9},(_,index)=>'FDE-PROV-'+String(index+1).padStart(3,'0')),'provisioning-runtime-evidence');
  const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
  function normalize(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Progress must be an object.');
@@ -443,12 +444,12 @@ const links={plugin:'https://github.com/servco-fde/servco-fde-plugin',team:'http
 const pluginInstallPrompt="Help me install the Servco FDE plugin so I can use it across my projects in Codex CLI. The repository is https://github.com/servco-fde/servco-fde-plugin.git. Check whether my Codex version supports plugins and whether it is already installed. If needed, add the servco-fde marketplace from this repository and install servco-fde-plugin. Use the repository's default branch. Confirm the plugin is installed and enabled, then show me how to start a new session and try the onboarding workflow. If anything prevents installation, explain what I need to do in plain language.";
 const groups=[{id:'requirements',title:'Confirm your access',desc:'Cohort membership, approvals & permissions',icon:'◎',items:[['cohort','FDE cohort membership','Confirm your cohort and sponsor with the program lead.'],['entra','Entra ID group membership','Approved by TIS. Confirm the exact approved group and record a request reference.'],['databricks','Databricks access granted','Approved by DVAA. Open the approved workspace and confirm your assigned development permissions.'],['admin','Laptop administrator access','Approved by TIS. Confirm local administrator access on your Mac or Windows laptop.'],['repo','Azure DevOps access granted','Approved by App Dev. Confirm access to your assigned repository and the permissions needed to contribute.'],['openai','OpenAI API access granted','Approved by App Dev. Confirm access to the approved OpenAI API project and the permissions needed for development.']]},{id:'environment',title:'Prepare your environment',desc:'Editor, runtime & the Servco agent plugin',icon:'⌘',items:[['vscode','VS Code installed','Open your local project folder in VS Code.','vscode'],['codex','Codex extension installed','Install the extension and confirm it is available in VS Code.','codex'],['api-auth','Sign in to Codex with an OpenAI API key','Replace the placeholder in the command below with your App Dev-approved OpenAI API key, then run it in your terminal.','codexauth'],['node','Node.js installed','Use the cohort-approved version. Verify it from the VS Code terminal with node --version.','node'],['npm','npm installed','Verify npm --version from the same terminal. npm is usually included with Node.js.','node'],['plugin','Servco FDE agent plugin installed','Copy this prompt into Codex CLI to install and verify the plugin across your projects.','plugin']]},{id:'databricks-setup',title:'Connect to Databricks',desc:'CLI authentication, agent skills & documentation MCP',icon:'◇',items:[['cli','Databricks CLI installed','Follow the official guide for your OS and check databricks --version.','cli'],['auth','Approved workspace authenticated','Use an explicitly selected development workspace and profile. Confirm a live identity check succeeds.','cli'],['skills','Official Databricks agent skills installed','Install and inspect the available skills; confirm the agent can load the relevant app workflow.','skills'],['mcp','Docs MCP installed and tested','Restart your editor, list documentation resources, then retrieve a page through the agent.','mcp']]},{id:'verification',title:'Verify your agent',desc:'Run the preflight and capture evidence',icon:'▣',items:[['tools','Local tools verified','Record agent-executed version checks, including Git and project write access.'],['identity','Workspace identity verified','Record the selected workspace, identity and successful read-only authentication check.'],['discovery','Skills and MCP verified','Confirm Servco and Databricks skills are discoverable and a docs MCP call succeeds.'],['permissions','Development permissions reviewed','Have the agent identify required app, data and deployment permissions; record confirmed grants or blockers.']]}];
 const navs=[['overview','▦','Overview'],['toolkit','⊞','FDE toolkit'],['requirements','◎','Access & requirements'],['environment','⌘','Local environment'],['databricks-setup','◇','Databricks setup'],['verification','▣','Agent preflight'],['build','⌁','Verify app conformance'],['artifacts','▤','Artifact library'],['progress','⇅','Local progress & sharing']];
-const completed=g=>g.items.filter(i=>state.checks[i[0]]).length;const total=groups.reduce((a,g)=>a+g.items.length,0);const count=()=>groups.reduce((a,g)=>a+completed(g),0);const ready=()=>count()===total;let page='overview';
+const completed=g=>g.items.filter(i=>state.checks[i[0]]).length;let total=groups.reduce((a,g)=>a+g.items.length,0);const count=()=>groups.reduce((a,g)=>a+completed(g),0);const ready=()=>count()===total;let page='overview';
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2600)}
 function external(key,label){return `<a class="textlink" href="${links[key]}" target="_blank" rel="noopener">${label}</a>`}
 function heading(k,title,sub,right=''){return `<div class="topline"><div>${k?`<div class="eyebrow">${k}</div>`:''}<h1 class="page-title">${title}</h1><p class="subtitle">${sub}</p></div>${right}</div>`}
 function osTabs(){return `<div class="tabs" aria-label="Operating system"><button data-os="mac" class="${state.os==='mac'?'selected':''}">macOS</button><button data-os="windows" class="${state.os==='windows'?'selected':''}">Windows</button></div>`}
-function statCards(){return `<div class="stats">${groups.map((g,i)=>`<a href="#${g.id}" class="stat"><div class="stat-label">${['Access requirements','Local environment','Databricks setup','Agent preflight'][i]}<span>${g.icon}</span></div><strong>${completed(g)} <span style="font-size:13px;color:#65646a">/ ${g.items.length}</span></strong><small>${completed(g)===g.items.length?'Checklist complete':'Checks to complete'}</small><div class="progress"><i style="width:${completed(g)/g.items.length*100}%"></i></div></a>`).join('')}</div>`}
+function statCards(){return `<div class="stats">${groups.map((g,i)=>`<a href="#${g.id}" class="stat"><div class="stat-label">${['Access requirements','Local environment','Databricks setup','Provisioning verification'][i]}<span>${g.icon}</span></div><strong>${completed(g)} <span style="font-size:13px;color:#65646a">/ ${g.items.length}</span></strong><small>${completed(g)===g.items.length?'Checklist complete':'Checks to complete'}</small><div class="progress"><i style="width:${completed(g)/g.items.length*100}%"></i></div></a>`).join('')}</div>`}
 function overview(){const next=groups.find(g=>completed(g)<g.items.length);return heading('','Overview','Learn the toolkit, prove readiness, and verify your application against a working Databricks reference implementation.')+`<section class="hero"><div class="hero-copy"><div class="hero-kicker">Forward deployed engineers</div><h2>Six tools. One path to a conformant app.</h2><p>Use the desk guide as your map, complete the readiness checks, then assess your code against Metric View Hub.</p><div class="hero-actions"><a href="#toolkit" class="btn light">Explore the toolkit</a><a href="#${next?next.id:'build'}" class="btn ghost-light">${count()?'Continue setup':'Start setup'}</a></div></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="tool-stack"><span>Terminal</span><span>VS Code</span><span>Codex</span><span>Databricks Apps</span><span>DevHub</span><span>Azure DevOps</span></div></div></section>`+statCards()+`<div class="columns"><section><div class="section-head"><h2 class="section-title">Your path to deployment</h2><small>Toolkit + 4 readiness stages + conformance review</small></div><div class="journey"><a class="journey-card featured" href="#toolkit"><span class="stepnum">00</span><div class="journey-copy"><h3>Understand the FDE toolkit</h3><p>Know where each tool fits before you begin</p></div><span class="badge current">Start here</span></a>${groups.map((g,i)=>`<a class="journey-card" href="#${g.id}"><span class="stepnum">0${i+1}</span><div class="journey-copy"><h3>${g.title}</h3><p>${g.desc}</p></div><span class="badge ${g===next?'current':''}">${completed(g)===g.items.length?'Complete':g===next?'Next':'Not started'}</span></a>`).join('')}<a class="journey-card" href="#build"><span class="stepnum">05</span><div class="journey-copy"><h3>Verify your app’s conformance</h3><p>Compare evidence, record gaps, and create an action plan</p></div></a></div></section><div class="right-panels"><section class="panel tint"><h3>Reference implementation</h3><p>Metric View Hub demonstrates the expected Databricks App shape while leaving room for justified app-specific choices.</p><ul><li>React and AppKit user experience</li><li>Express APIs and Lakebase application state</li><li>OBO data access, bundle configuration, tests and operations</li></ul><a href="#build" class="textlink">Start a conformance review</a></section><section class="panel"><h3>Your engineering toolkit</h3><a class="resource-row" href="#toolkit">⊞ &nbsp; Six-tool desk guide</a><a class="resource-row" href="${links.devhub}" target="_blank" rel="noopener">◇ &nbsp; Databricks DevHub</a><a class="resource-row" href="${links.azure}" target="_blank" rel="noopener">▤ &nbsp; Azure DevOps</a><a class="resource-row" href="#artifacts">▤ &nbsp; Templates & artifacts</a></section></div></div><div class="source-note">Readiness and conformance are self-reported with evidence. This guide does not query your repository, laptop, or Databricks workspace. Run the provided Codex prompt inside the application repository you intend to assess.</div>`}
 
 const toolkitTools=[
@@ -500,8 +501,232 @@ function groupPage(g){let extra='';if(g.id==='requirements')extra=`<div class="n
 if(g.id==='environment')extra=`<div class="notice">Run each command block from your terminal. The macOS and Windows tabs change the installation and verification commands. Use the Node.js version approved for your cohort if it differs from the package-manager default.</div>`;
 if(g.id==='databricks-setup')extra=`<div class="notice">Run each command block from your VS Code terminal. Replace the workspace URL and profile placeholders with values approved for your cohort. The macOS and Windows tabs change the CLI installation commands.</div>`;
 return heading('Readiness / '+String(groups.indexOf(g)+1).padStart(2,'0'),g.title,g.desc,['environment','databricks-setup'].includes(g.id)?osTabs():'')+`<div class="gate"><span class="bigprogress">${completed(g)}/${g.items.length}</span><div>Confirmed checks<div class="muted" style="font-size:10px;margin-top:5px">Add evidence from your environment before checking an item.</div></div></div>`+extra+checks(g)+`<div class="toolbar"><a class="btn" href="#${groups[groups.indexOf(g)+1]?.id||'build'}">Continue →</a><a class="btn secondary" href="#overview">Back to overview</a></div>`}
-const prompt=`Perform a read-only Servco FDE preflight in this VS Code project. Do not deploy, provision resources, change access, or expose secrets.\n\n1. Ask me for the approved development workspace URL, explicit Databricks profile, repository URL and target branch if absent. Do not infer them from names.\n2. Identify OS and terminal. Run node --version, npm --version, git --version, and databricks --version. Check the current project directory and write permission without modifying existing files. Report Codex's actual execution permissions.\n3. Inspect git remote -v and current branch. Verify read access to the chosen remote using a read-only command. Redact credentials in URLs. Local Git access does not prove push or pipeline access.\n4. Run databricks auth profiles and databricks current-user me --profile <confirmed-profile>. Confirm the returned workspace and identity match the approved target. Never print tokens or secret configuration.\n5. Demonstrate discovery of Servco fde-onboarding and fde-databricks-apps skills and the official Databricks app skills. Distinguish installed files from skills actually loaded by this agent.\n6. Use devhub-docs list_docs_resources and get_doc_resource to retrieve a relevant application documentation page. Report failures precisely.\n7. From current official skills/docs and the approved app architecture, identify necessary app, data, identity and deployment permissions. Use read-only checks where possible. Mark permissions unverified when no safe read-only proof exists; request TIS confirmation. Do not treat a successful login as deployment authorization.\n8. Return a table: check, command or tool, pass/fail/unverified, redacted evidence, blocker, next action. Separate local development readiness from deployment readiness. Stop before any build or deployment mutation.`;
-function verification(){const g=groups[3];return heading('Readiness / 04','Let your agent prove it.','Run a preflight inside the actual development environment, then record the evidence.')+`<div class="columns"><section><div class="panel"><h3>01 · Copy into Codex in VS Code</h3><p>This website cannot execute commands on your laptop. Run this prompt in your local Codex session with the intended project open.</p><textarea readonly class="fullprompt" aria-label="Codex preflight prompt">${esc(prompt)}</textarea><div class="toolbar"><button class="btn" data-copy="preflight">Copy preflight prompt ↗</button><button class="btn secondary" data-download="preflight">Download .txt</button></div></div><h2 class="section-title" style="margin:24px 0 16px">02 · Record confirmed results</h2>${checks(g)}</section><section><div class="panel tint"><h3>Evidence, not assumptions</h3><p>Check the identity and workspace before continuing. A tool installed on your laptop may still be unavailable to your agent.</p><p>Record failures and unverified permissions as blockers. Leave the relevant item unchecked until resolved.</p></div><div class="panel"><h3>Deployment has its own gate</h3><p>Access to Databricks does not establish permission to create apps, attach data resources, or release to production. Confirm those grants with TIS for the chosen implementation.</p></div><a href="#build" class="btn">Start conformance review →</a></section></div>`}
+const provisioningVerification={
+  "version": "2026.11.30",
+  "source": {
+    "issue": "REQ-1895",
+    "commentId": "324911",
+    "url": "https://servco.atlassian.net/browse/REQ-1895?focusedCommentId=324911",
+    "reportedAt": "2026-11-23",
+    "reviewedAt": "2026-11-30"
+  },
+  "purpose": "Validation contract for apps produced by Stacie’s databricks-app-provisioning skill. Planned executor: a Databricks app and MCP server.",
+  "statuses": [
+    "pass",
+    "fail",
+    "needs_review",
+    "not_applicable",
+    "not_run"
+  ],
+  "resultFields": [
+    "check_id",
+    "rules_version",
+    "project",
+    "commit",
+    "stage",
+    "status",
+    "evidence",
+    "blocker",
+    "next_action",
+    "owner"
+  ],
+  "rules": [
+    {
+      "id": "FDE-PROV-001",
+      "title": "Repository and branch protections",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Azure DevOps repository; main and development branches; repository and branch protections",
+      "evidence": "Read repository metadata, both refs, and policy settings. Record the repository ID and relevant policy evidence; a local checkout alone is insufficient."
+    },
+    {
+      "id": "FDE-PROV-002",
+      "title": "Local Databricks App / AppKit scaffold",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Local application files, package scripts, selected Databricks profile, and scaffold record",
+      "evidence": "Inspect local entry points, AppKit configuration, package manager, and OS-compatible scripts. Record the selected profile and evidence that scaffolding used --run none. No app start or deployment is required."
+    },
+    {
+      "id": "FDE-PROV-003",
+      "title": "Delegated Entra registration scaffold",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Graph Bicep under infra/azure/entra/",
+      "evidence": "Inspect the generated Bicep and delegated permission declarations. This proves the scaffold exists; it does not prove an Entra application was created."
+    },
+    {
+      "id": "FDE-PROV-004",
+      "title": "Non-secret Azure DevOps variable group",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Per-app variable group with ENTRA_CLIENT_ID and ENTRA_TENANT_ID",
+      "evidence": "Read non-secret metadata. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; record it as pending runtime configuration, not a completed registration."
+    },
+    {
+      "id": "FDE-PROV-005",
+      "title": "Pipeline files and documentation",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "Infrastructure and app deployment YAML, pipeline README, and .env.example",
+      "evidence": "Inspect generated paths and variable references. Confirm development maps to <app-name>-dev and main maps to <app-name>; this validates configuration intent only."
+    },
+    {
+      "id": "FDE-PROV-006",
+      "title": "Feature branch and PR handoff",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / reviewer",
+      "expected": "Feature branch, PR, and completion into development",
+      "evidence": "Read branch and PR metadata and compare the assessed commit. Record PR status; an open PR remains pending handoff until completion is evidenced."
+    },
+    {
+      "id": "FDE-PROV-007",
+      "title": "Azure DevOps pipeline definitions",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Pipeline definitions referring to YAML on development",
+      "evidence": "Read definition IDs, repository, YAML paths, and branch. Verify the creation workflow uses --skip-run true; a definition is not evidence of a pipeline run."
+    },
+    {
+      "id": "FDE-PROV-008",
+      "title": "Infrastructure output handoff in YAML",
+      "implementation": "Implemented in YAML; requires pipeline run",
+      "stage": "scaffold",
+      "owner": "FDE",
+      "expected": "infra-entra.yml output mapping to applicationId / tenantId and the variable group",
+      "evidence": "Inspect the YAML output/write-back path. Validate the wiring now; successful output values require evidence from an authorized infrastructure run."
+    },
+    {
+      "id": "FDE-PROV-009",
+      "title": "Administrator setup handoff",
+      "implementation": "Implemented",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev / TIS",
+      "expected": "Documented service connection, Graph, variable group manage, and OAuth token requirements",
+      "evidence": "Confirm the handoff names each required action and an owner. Documented requirements do not establish that the permissions have been granted."
+    },
+    {
+      "id": "FDE-PROV-010",
+      "title": "Live Entra registration execution",
+      "implementation": "Future / operator-triggered; pending TIS consent",
+      "stage": "runtime",
+      "owner": "TIS / authorized operator",
+      "expected": "Approved infra service connection, pipeline run, and Entra registration ID",
+      "evidence": "Requires TIS admin consent on the infrastructure service connection, followed by an operator-triggered run. Read run results and resulting identity evidence when available."
+    },
+    {
+      "id": "FDE-PROV-011",
+      "title": "Variable group manage permission",
+      "implementation": "Future automation; manual admin action",
+      "stage": "runtime",
+      "owner": "Administrator",
+      "expected": "Infra pipeline identity granted manage permission on the app variable group",
+      "evidence": "Read the relevant permission grant. Creation of the variable group does not prove the pipeline can update it."
+    },
+    {
+      "id": "FDE-PROV-012",
+      "title": "Databricks deployment identity",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "App Dev / platform administrator",
+      "expected": "Approved app deployment service connection or workload identity",
+      "evidence": "Verify the deployment identity and its approval independently from the FDE's personal Databricks login."
+    },
+    {
+      "id": "FDE-PROV-013",
+      "title": "Databricks workspace authorization",
+      "implementation": "Future / admin action",
+      "stage": "runtime",
+      "owner": "DVAA / workspace administrator",
+      "expected": "Deployment identity permission to deploy/manage the target app",
+      "evidence": "Read target-specific workspace authorization. Do not infer it from successful authentication or repository access."
+    },
+    {
+      "id": "FDE-PROV-014",
+      "title": "Application deployment execution",
+      "implementation": "Future / pipeline execution",
+      "stage": "runtime",
+      "owner": "Authorized operator",
+      "expected": "Successful run for development → <app-name>-dev or main → <app-name>",
+      "evidence": "Read the run, target, deployed commit, and app state. Generated YAML or pipeline definitions alone cannot pass this gate."
+    },
+    {
+      "id": "FDE-PROV-015",
+      "title": "Redirect URI finalization",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "Entra administrator / app owner",
+      "expected": "Entra redirect URIs matching the resulting Databricks App URL",
+      "evidence": "Check only after an app URL exists; inspect the configured URI and target environment."
+    },
+    {
+      "id": "FDE-PROV-016",
+      "title": "Production promotion",
+      "implementation": "Future",
+      "stage": "runtime",
+      "owner": "Release owner / approver",
+      "expected": "Main-branch promotion, approvals/checks, and production redirect URIs",
+      "evidence": "Require target-specific approval, deployed commit, and runtime evidence. Passing scaffold checks never grants release approval."
+    },
+    {
+      "id": "FDE-PROV-017",
+      "title": "App-only credentials and Key Vault",
+      "implementation": "Deferred / outside delegated-only scope",
+      "stage": "deferred",
+      "owner": "Architecture / TIS / platform owner",
+      "expected": "Application permissions, client secrets, and Key Vault design",
+      "evidence": "Record as outside this pilot's delegated-only scope. If the app requires this path, flag a scope decision; do not generate or request secrets."
+    }
+  ]
+};
+groups[3].title='Verify the provisioned app';
+groups[3].desc='Check generated artifacts, then review administrator and runtime gates';
+navs.find(item=>item[0]==='verification')[2]='Provisioning verification';
+groups[3].items=[
+ ['tools','Local execution verified','Record OS, terminal, Git, Node, package manager, Databricks CLI, and Azure CLI/DevOps availability.'],
+ ['identity','Selected workspace identity verified','Record the explicitly selected development workspace/profile and a successful read-only identity check.'],
+ ['discovery','Provisioning skill and documentation verified','Confirm databricks-app-provisioning and its helper scripts can be loaded. Record supporting skills and documentation tool failures.'],
+ ...provisioningVerification.rules.filter(rule=>rule.stage==='scaffold').map(rule=>[rule.id,rule.title,rule.expected+'. '+rule.evidence])
+];
+total=groups.reduce((sum,group)=>sum+group.items.length,0);
+const prompt=[
+ 'Verify this FDE application against the provisioning verification contract below, using read-only evidence.',
+ 'Ask for the approved Azure DevOps organization/project/repository, app name, assessed commit, and development workspace/profile if absent. Do not infer targets.',
+ 'Check local OS/terminal, Node, the repository-selected package manager, Git, Databricks CLI, Azure CLI and Azure DevOps extension. Inspect Windows-compatible scripts where relevant. Do not install tools or dependencies.',
+ 'Inspect local Git state and read remote branch/PR/policy evidence where authorized. Run databricks auth profiles and databricks current-user me with the confirmed profile. Never print tokens or secret values.',
+ 'Confirm databricks-app-provisioning and its helper scripts can be loaded. Record supporting Databricks skills and documentation access separately; no Launchpad MCP connection is required.',
+ 'Evaluate every rule below. The implementation field describes skill capability reported in Jira, not a pass for this app. A pass requires evidence for this app and commit.',
+ 'Separate scaffold verification from runtime readiness. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; the actual Entra registration remains pending. YAML output wiring and definitions created with --skip-run true do not prove execution.',
+ 'For administrator/runtime gates without accessible proof use needs_review or not_run and record owner, blocker, and next action. Deferred app-only credentials are not_applicable only if the app does not require that path; otherwise record needs_review and a scope decision.',
+ 'Do not create resources, modify files, start apps, run pipelines, deploy, change access, or create secrets. Use existing read-only evidence and repository-defined non-mutating checks.',
+ 'Return a table using resultFields below. Report local readiness, scaffold verification, and runtime gates separately. This result does not replace the separate application-code conformance report.',
+ JSON.stringify(provisioningVerification,null,2)
+].join('\n\n');
+function provisioningTable(stage){
+ return '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Check</th><th>Skill status</th><th>Evidence to verify</th><th>Owner / handoff</th></tr></thead><tbody>'+provisioningVerification.rules.filter(rule=>rule.stage===stage).map(rule=>'<tr><td><code>'+esc(rule.id)+'</code><br><strong>'+esc(rule.title)+'</strong></td><td>'+esc(rule.implementation)+'</td><td>'+esc(rule.expected)+'<p>'+esc(rule.evidence)+'</p></td><td>'+esc(rule.owner)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+document.addEventListener('click',event=>{
+ if(event.target.closest('#download-provisioning-rules'))downloadText(JSON.stringify(provisioningVerification,null,2)+'\n','fde-provisioning-verification-'+provisioningVerification.version+'.json','application/json');
+});
+function verification(){
+ const g=groups[3];
+ return heading('Readiness / 04','Verify the outputs. Track the gates.','Check your app against Stacie’s provisioning workflow, then identify the evidence still needed for deployment.')+
+ '<div class="panel tint"><h3>Scaffold verified is a milestone of its own</h3><p>Repository provisioning, local AppKit scaffolding, delegated Entra Bicep, variable groups, and pipeline definitions are implemented. Live registration and deployment require separate approvals and execution.</p><p>Source: <a href="'+provisioningVerification.source.url+'" target="_blank" rel="noopener">Stacie’s implementation table in REQ-1895</a> · reported November 23, 2026 · reviewed November 30, 2026. Skill status is reported capability; confirm each output in your own project.</p></div>'+
+ '<div class="columns"><section><div class="panel"><h3>Run the verification in Codex</h3><p>Open the application repository and use this read-only prompt. It includes the complete verification contract and evidence requirements.</p><textarea readonly class="fullprompt" aria-label="Codex provisioning verification prompt">'+esc(prompt)+'</textarea><div class="toolbar"><button class="btn" data-copy="preflight">Copy verification prompt</button><button class="btn secondary" data-download="preflight">Download prompt</button><button class="btn secondary" id="download-provisioning-rules">Download verification rules JSON</button></div></div></section><section><div class="panel"><h3>Future Databricks validator</h3><p>The planned Databricks app and MCP server will automatically validate FDE apps produced with Stacie’s provisioning skill. Stable check IDs, expected artifacts, evidence, and stage boundaries below form the starting validation contract.</p><p>Today, your local agent performs these checks and you record the results here.</p></div><div class="panel"><h3>Two complementary reviews</h3><p>This page verifies provisioning outputs and readiness. <a href="#build">App conformance</a> reviews application code against Metric View Hub. Scaffold checks can pass while runtime gates still need review.</p></div></section></div>'+
+ '<h2 class="section-title">Verify implemented outputs</h2>'+provisioningTable('scaffold')+
+ '<div class="section-head"><h2 class="section-title">Record evidence for this project</h2><span>'+completed(g)+' / '+g.items.length+' confirmed</span></div><p>Check each item only after its evidence is confirmed. The new provisioning checks start unchecked; earlier general permission confirmations do not satisfy them.</p>'+checks(g)+
+ '<h2 class="section-title" style="margin-top:28px">Administrator and runtime gates</h2><p>The November 23 update reports infrastructure execution pending TIS consent. Record current approval and run evidence below, separately from scaffold completion.</p>'+provisioningTable('runtime')+
+ '<label class="evidence-label">Runtime blockers, approval references, owner, and next action<textarea data-note="provisioning-runtime-evidence" aria-label="Runtime gate evidence" placeholder="For each check ID: status, evidence, owner, blocker, next action.">'+esc(state.notes['provisioning-runtime-evidence']||'')+'</textarea></label>'+
+ '<h2 class="section-title" style="margin-top:28px">Deferred scope</h2>'+provisioningTable('deferred')+
+ '<div class="toolbar"><a href="#build" class="btn">Continue to app conformance</a></div>';
+}
 const conformanceDimensions=[
  ['structure','Application structure','A clear client/server split, shared types where useful, documented local and production entry points, and repeatable npm scripts.','README.md, package.json, client/, server/, shared/'],
  ['bundle','Databricks bundle & runtime','A Databricks Asset Bundle declares the app, source path, lifecycle, target workspace, runtime command, variables, and environment bindings.','databricks.yml, app.yaml, target overrides'],
@@ -620,6 +845,7 @@ function offlineWorkflowPanel(){
 }
 function offlineAgentConformancePage(){
  return baseAgentConformancePage()
+  .replace('<section class="authority-hero">','<section class="panel"><h3>Verify provisioning before reviewing application code</h3><p>Apps produced by Stacie’s provisioning skill have a separate set of checks for Azure DevOps, local AppKit scaffolding, delegated Entra Bicep, and pipeline handoff. <a href="#verification">Review provisioning verification</a> to distinguish generated artifacts from live infrastructure and deployment evidence.</p></section><section class="authority-hero">')
   .replace('<section class="authority-hero">',offlineWorkflowPanel()+'<section class="authority-hero">')
   .replace('Point your agent at Launchpad','Run the assessment inside your repository')
   .replace('Open the application repository in Codex, then paste these instructions. The agent can use the Site’s private tools when installed or read the canonical endpoints directly.','Download the specification above, make it available to Codex in the application repository, then paste this local-only assessment prompt.')
