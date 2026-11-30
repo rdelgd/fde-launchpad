@@ -474,7 +474,7 @@ function offlineWorkflowPanel(){
 }
 function offlineAgentConformancePage(){
  return baseAgentConformancePage()
-  .replace('<section class="authority-hero">','<section class="panel"><h3>Verify provisioning before reviewing application code</h3><p>Apps produced by Stacie’s provisioning skill have a separate set of checks for Azure DevOps, local AppKit scaffolding, delegated Entra Bicep, and pipeline handoff. <a href="#verification">Review provisioning verification</a> to distinguish generated artifacts from live infrastructure and deployment evidence.</p></section><section class="authority-hero">')
+  .replace('<section class="authority-hero">','<section class="panel"><h3>Verify provisioning before reviewing application code</h3><p>Apps produced by the FDE provisioning skill have a separate set of checks for Azure DevOps, local AppKit scaffolding, delegated Entra Bicep, and pipeline handoff. <a href="#verification">Review provisioning verification</a> to distinguish generated artifacts from live infrastructure and deployment evidence.</p></section><section class="authority-hero">')
   .replace('<section class="authority-hero">',offlineWorkflowPanel()+'<section class="authority-hero">')
   .replace('Point your agent at Launchpad','Run the assessment inside your repository')
   .replace('Open the application repository in Codex, then paste these instructions. The agent can use the Site’s private tools when installed or read the canonical endpoints directly.','Download the specification above, make it available to Codex in the application repository, then paste this local-only assessment prompt.')
