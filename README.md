@@ -58,7 +58,7 @@ Provisioning readiness and deployment readiness are separate outcomes.
 | Runtime | Administrator grants, infrastructure run results, actual Entra registration, deployment identity, workspace authorization, deployed commit, app URL, and redirect URIs. |
 | Deferred scope | Requirements outside the current delegated-permission provisioning path, including app-only credentials and Key Vault integration. |
 
-The provisioning contract currently defines **17 checks**: nine for implemented outputs, seven for administrator/runtime gates, and one for deferred scope. Its implementation labels reflect the provisioning workflow reported in [REQ-1895](https://servco.atlassian.net/browse/REQ-1895); they do not automatically mark any individual application as passing.
+The provisioning contract currently defines **20 checks**: twelve for scaffold outputs (including partially implemented phases), seven for administrator/runtime gates, and one for deferred scope. Contract version `2026.12.01` reflects the November 30 implementation update and its admin-consent blocker, HELP-71482. Its implementation labels reflect the provisioning workflow reported in [REQ-1895](https://servco.atlassian.net/browse/REQ-1895); they do not automatically mark any individual application as passing.
 
 The separate application conformance specification currently defines **21 controls** against a pinned Metric View Hub reference commit.
 
@@ -116,6 +116,7 @@ Run from the repository root with Node.js:
 
 ```bash
 node scripts/build-portable.cjs
+node scripts/check-provisioning.cjs
 node scripts/check-progress.cjs
 node scripts/check-local-save.cjs
 node scripts/build-worker.cjs

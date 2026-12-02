@@ -3,7 +3,7 @@
  const format='fde-launchpad-progress',version=1;
  const keys=['cohort','entra','databricks','admin','repo','openai','vscode','codex','api-auth','node','npm','plugin','cli','auth','skills','mcp','tools','identity','discovery','permissions'];
  const conformanceKeys=['conformance-app','conformance-repo','conformance-repo-url','conformance-branch','conformance-provider','conformance-scan-time','conformance-verdict','structure','bundle','identity','data','api','experience','quality','operations'].flatMap(key=>key.startsWith('conformance-')?[key]:['conformance-'+key+'-status','conformance-'+key+'-evidence']);
- keys.push(...Array.from({length:9},(_,index)=>'FDE-PROV-'+String(index+1).padStart(3,'0')),'provisioning-runtime-evidence');
+ keys.push(...Array.from({length:20},(_,index)=>'FDE-PROV-'+String(index+1).padStart(3,'0')),'provisioning-runtime-evidence');
  const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
  function normalize(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Progress must be an object.');

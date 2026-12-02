@@ -131,13 +131,14 @@ if(g.id==='environment')extra=`<div class="notice">Run each command block from y
 if(g.id==='databricks-setup')extra=`<div class="notice">Run each command block from your VS Code terminal. Replace the workspace URL and profile placeholders with values approved for your cohort. The macOS and Windows tabs change the CLI installation commands.</div>`;
 return heading('Readiness / '+String(groups.indexOf(g)+1).padStart(2,'0'),g.title,g.desc,['environment','databricks-setup'].includes(g.id)?osTabs():'')+`<div class="gate"><span class="bigprogress">${completed(g)}/${g.items.length}</span><div>Confirmed checks<div class="muted" style="font-size:10px;margin-top:5px">Add evidence from your environment before checking an item.</div></div></div>`+extra+checks(g)+`<div class="toolbar"><a class="btn" href="#${groups[groups.indexOf(g)+1]?.id||'build'}">Continue →</a><a class="btn secondary" href="#overview">Back to overview</a></div>`}
 const provisioningVerification={
-  "version": "2026.11.30",
+  "version": "2026.12.01",
   "source": {
     "issue": "REQ-1895",
-    "commentId": "324911",
-    "url": "https://servco.atlassian.net/browse/REQ-1895?focusedCommentId=324911",
-    "reportedAt": "2026-11-23",
-    "reviewedAt": "2026-11-30"
+    "commentId": "327210",
+    "url": "https://servco.atlassian.net/browse/REQ-1895?focusedCommentId=327210",
+    "reportedAt": "2026-11-30",
+    "reviewedAt": "2026-12-01",
+    "supersedes": "324911"
   },
   "purpose": "Validation contract for apps produced by Stacie’s databricks-app-provisioning skill. Planned executor: a Databricks app and MCP server.",
   "statuses": [
@@ -162,12 +163,12 @@ const provisioningVerification={
   "rules": [
     {
       "id": "FDE-PROV-001",
-      "title": "Repository and branch protections",
+      "title": "Repository, branches, and protections",
       "implementation": "Implemented",
       "stage": "scaffold",
       "owner": "FDE / App Dev",
-      "expected": "Azure DevOps repository; main and development branches; repository and branch protections",
-      "evidence": "Read repository metadata, both refs, and policy settings. Record the repository ID and relevant policy evidence; a local checkout alone is insufficient."
+      "expected": "Azure DevOps repository with main and development, initialized README, development or main set as the recorded default branch, and delete / force-push protection on main and development",
+      "evidence": "Read repository metadata, both refs, the default branch, and the security permissions that deny repository delete and force-push on main and development. These protections are Azure DevOps permissions, not branch policies; record both if branch policies also exist. Applying them requires an admin-capable Azure DevOps identity, so a missing protection with no admin identity available is needs_review with that blocker, not fail. A local checkout alone is insufficient."
     },
     {
       "id": "FDE-PROV-002",
@@ -176,16 +177,25 @@ const provisioningVerification={
       "stage": "scaffold",
       "owner": "FDE",
       "expected": "Local application files, package scripts, selected Databricks profile, and scaffold record",
-      "evidence": "Inspect local entry points, AppKit configuration, package manager, and OS-compatible scripts. Record the selected profile and evidence that scaffolding used --run none. No app start or deployment is required."
+      "evidence": "Inspect local entry points, AppKit configuration, package manager, and npm scripts. On Windows, confirm the generated Unix-style npm scripts were repaired or shimmed so they run locally. Record the selected profile and evidence that scaffolding used databricks apps init --run none. No app start or deployment is required."
+    },
+    {
+      "id": "FDE-PROV-018",
+      "title": "Delegated Entra auth configuration",
+      "implementation": "Partially implemented — phase documented in the skill; packaged helper for .env.example, app.yaml, and auth gate files not yet available",
+      "stage": "scaffold",
+      "owner": "FDE / skill owner",
+      "expected": ".env.example with non-secret ENTRA_CLIENT_ID, ENTRA_TENANT_ID, DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID, and DATABRICKS_APP_NAME; app.yaml placeholders for the same values; and the delegated auth contract recorded in the repository",
+      "evidence": "Inspect .env.example and app.yaml for each named key and confirm values are placeholders or non-secret identifiers. Older scaffolds may have .env.example written by the pipeline scaffold instead of this phase; accept either source. Missing app.yaml placeholders or auth gate files are needs_review with next_action pointing to the pending skill helper, not fail, until the skill packages it. Any secret value in these files is fail."
     },
     {
       "id": "FDE-PROV-003",
       "title": "Delegated Entra registration scaffold",
-      "implementation": "Implemented",
+      "implementation": "Implemented — redirect URIs are localhost or placeholders",
       "stage": "scaffold",
       "owner": "FDE",
-      "expected": "Graph Bicep under infra/azure/entra/",
-      "evidence": "Inspect the generated Bicep and delegated permission declarations. This proves the scaffold exists; it does not prove an Entra application was created."
+      "expected": "Graph Bicep under infra/azure/entra/ declaring delegated permissions only",
+      "evidence": "Inspect the generated Bicep and delegated permission declarations; any application (app-only) permission is a scope finding for FDE-PROV-017. Record the redirect URIs as declared (localhost or placeholder is expected at this stage). This proves the scaffold exists; it does not prove an Entra application was created."
     },
     {
       "id": "FDE-PROV-004",
@@ -193,8 +203,8 @@ const provisioningVerification={
       "implementation": "Implemented",
       "stage": "scaffold",
       "owner": "FDE / App Dev",
-      "expected": "Per-app variable group with ENTRA_CLIENT_ID and ENTRA_TENANT_ID",
-      "evidence": "Read non-secret metadata. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; record it as pending runtime configuration, not a completed registration."
+      "expected": "Per-app variable group with ENTRA_CLIENT_ID, ENTRA_TENANT_ID, Databricks workspace URL, warehouse ID, and dev / prod app names",
+      "evidence": "Read non-secret variable names and values. Confirm the dev app name is <app-name>-dev and the prod app name is <app-name>. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; record it as pending runtime configuration, not a completed registration. Any variable marked secret is a scope finding."
     },
     {
       "id": "FDE-PROV-005",
@@ -202,17 +212,17 @@ const provisioningVerification={
       "implementation": "Implemented",
       "stage": "scaffold",
       "owner": "FDE",
-      "expected": "Infrastructure and app deployment YAML, pipeline README, and .env.example",
-      "evidence": "Inspect generated paths and variable references. Confirm development maps to <app-name>-dev and main maps to <app-name>; this validates configuration intent only."
+      "expected": "infra-entra.yml, databricks-app-deploy.yml, pipeline README, and .env.example",
+      "evidence": "Inspect generated paths and variable references. Confirm databricks-app-deploy.yml reads the app variable group and renders the Entra placeholders on the agent, and that development maps to <app-name>-dev and main maps to <app-name>. This validates configuration intent only."
     },
     {
       "id": "FDE-PROV-006",
       "title": "Feature branch and PR handoff",
-      "implementation": "Implemented",
+      "implementation": "Implemented — requires explicit approval; does not bypass policies",
       "stage": "scaffold",
       "owner": "FDE / reviewer",
       "expected": "Feature branch, PR, and completion into development",
-      "evidence": "Read branch and PR metadata and compare the assessed commit. Record PR status; an open PR remains pending handoff until completion is evidenced."
+      "evidence": "Read branch and PR metadata and compare the assessed commit. Record PR status and who completed it; an open PR remains pending handoff until completion is evidenced. A PR completed by bypassing branch policy is fail."
     },
     {
       "id": "FDE-PROV-007",
@@ -220,8 +230,26 @@ const provisioningVerification={
       "implementation": "Implemented",
       "stage": "scaffold",
       "owner": "FDE / App Dev",
-      "expected": "Pipeline definitions referring to YAML on development",
+      "expected": "Infra and app deploy pipeline definitions referring to YAML on development",
       "evidence": "Read definition IDs, repository, YAML paths, and branch. Verify the creation workflow uses --skip-run true; a definition is not evidence of a pipeline run."
+    },
+    {
+      "id": "FDE-PROV-019",
+      "title": "Variable group pipeline authorization",
+      "implementation": "Implemented — done during pipeline activation",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Infra and app deploy pipelines authorized to use the app variable group",
+      "evidence": "Read the pipeline permissions on the variable group and confirm both definition IDs from FDE-PROV-007 are authorized. Authorization to read the group is separate from permission to update it (FDE-PROV-011)."
+    },
+    {
+      "id": "FDE-PROV-011",
+      "title": "Variable group manage permission",
+      "implementation": "Implemented — skill grants the infra build identity the Administrator role",
+      "stage": "scaffold",
+      "owner": "FDE / App Dev",
+      "expected": "Infra pipeline build identity holds the Administrator role on the app variable group",
+      "evidence": "Read the variable group security role assignments and confirm the infra pipeline's build identity holds Administrator. Assigning the role requires Azure DevOps permission to manage variable group security; if the assessor lacked it, record needs_review with that blocker. Creation of the variable group does not prove the pipeline can update it."
     },
     {
       "id": "FDE-PROV-008",
@@ -230,7 +258,7 @@ const provisioningVerification={
       "stage": "scaffold",
       "owner": "FDE",
       "expected": "infra-entra.yml output mapping to applicationId / tenantId and the variable group",
-      "evidence": "Inspect the YAML output/write-back path. Validate the wiring now; successful output values require evidence from an authorized infrastructure run."
+      "evidence": "Inspect the YAML output/write-back path. Validate the wiring now; successful output values require evidence from an authorized infrastructure run (FDE-PROV-010)."
     },
     {
       "id": "FDE-PROV-009",
@@ -238,26 +266,26 @@ const provisioningVerification={
       "implementation": "Implemented",
       "stage": "scaffold",
       "owner": "FDE / App Dev / TIS",
-      "expected": "Documented service connection, Graph, variable group manage, and OAuth token requirements",
-      "evidence": "Confirm the handoff names each required action and an owner. Documented requirements do not establish that the permissions have been granted."
+      "expected": "Documented service connection, Graph / admin consent, variable group security, and OAuth token requirements",
+      "evidence": "Confirm the handoff names each required action, an owner, and a ticket reference where one exists. Documented requirements do not establish that the permissions have been granted."
     },
     {
       "id": "FDE-PROV-010",
-      "title": "Live Entra registration execution",
-      "implementation": "Future / operator-triggered; pending TIS consent",
+      "title": "Infra pipeline run and Entra registration",
+      "implementation": "Scripted — skill queues the run with deployInfrastructure=true and verifies the handoff; live success waits on service connection Graph / admin consent (HELP-71482)",
       "stage": "runtime",
-      "owner": "TIS / authorized operator",
-      "expected": "Approved infra service connection, pipeline run, and Entra registration ID",
-      "evidence": "Requires TIS admin consent on the infrastructure service connection, followed by an operator-triggered run. Read run results and resulting identity evidence when available."
+      "owner": "TIS (admin consent) / authorized operator (run)",
+      "expected": "Admin consent granted on the infra service connection, a successful infra run, a real applicationId in ENTRA_CLIENT_ID, and the Entra registration ID",
+      "evidence": "Read admin consent status, the run result, and the variable group after the run. ENTRA_CLIENT_ID still equal to pending-infra-deploy means the handoff has not completed. Without consent evidence, record not_run with blocker HELP-71482 (or the current consent ticket) and owner TIS."
     },
     {
-      "id": "FDE-PROV-011",
-      "title": "Variable group manage permission",
-      "implementation": "Future automation; manual admin action",
+      "id": "FDE-PROV-015",
+      "title": "Redirect URI finalization",
+      "implementation": "Partial — Bicep supports localhost and placeholder URIs; deterministic URIs from parameters and a post-deploy update path are the next planned enhancement",
       "stage": "runtime",
-      "owner": "Administrator",
-      "expected": "Infra pipeline identity granted manage permission on the app variable group",
-      "evidence": "Read the relevant permission grant. Creation of the variable group does not prove the pipeline can update it."
+      "owner": "Entra administrator / app owner",
+      "expected": "Entra redirect URIs matching the dev and prod Databricks App URLs",
+      "evidence": "Before an app URL exists, record the placeholder or localhost URIs and status not_run. After deployment, compare the registered URIs with the actual app URL for each target. If the skill sets deterministic URIs ahead of deployment, verify they match the eventual app URL rather than assuming it."
     },
     {
       "id": "FDE-PROV-012",
@@ -280,20 +308,20 @@ const provisioningVerification={
     {
       "id": "FDE-PROV-014",
       "title": "Application deployment execution",
-      "implementation": "Future / pipeline execution",
+      "implementation": "Deploy pipeline scaffold implemented; not yet tested end-to-end. Skill intentionally stops before live app creation/deployment.",
       "stage": "runtime",
       "owner": "Authorized operator",
       "expected": "Successful run for development → <app-name>-dev or main → <app-name>",
-      "evidence": "Read the run, target, deployed commit, and app state. Generated YAML or pipeline definitions alone cannot pass this gate."
+      "evidence": "Read the run, target, deployed commit, and app state. Generated YAML or pipeline definitions alone cannot pass this gate. Because the skill has not yet been validated end-to-end, record any deployment failure with the step that failed so it can feed back into the skill."
     },
     {
-      "id": "FDE-PROV-015",
-      "title": "Redirect URI finalization",
-      "implementation": "Future",
+      "id": "FDE-PROV-020",
+      "title": "Runtime Entra sign-in enforcement",
+      "implementation": "Future — config contract exists (FDE-PROV-018); generated auth gate code and templates not yet packaged",
       "stage": "runtime",
-      "owner": "Entra administrator / app owner",
-      "expected": "Entra redirect URIs matching the resulting Databricks App URL",
-      "evidence": "Check only after an app URL exists; inspect the configured URI and target environment."
+      "owner": "FDE / skill owner",
+      "expected": "Deployed app requires Entra sign-in and enforces the session for delegated access",
+      "evidence": "After deployment, confirm unauthenticated requests are redirected or rejected and that the app uses the signed-in user's delegated token. Until the skill ships auth gate templates, a hand-written gate is acceptable if reviewed under app conformance (identity dimension); record which path was used."
     },
     {
       "id": "FDE-PROV-016",
@@ -307,11 +335,11 @@ const provisioningVerification={
     {
       "id": "FDE-PROV-017",
       "title": "App-only credentials and Key Vault",
-      "implementation": "Deferred / outside delegated-only scope",
+      "implementation": "Deferred / intentionally outside delegated-only scope",
       "stage": "deferred",
       "owner": "Architecture / TIS / platform owner",
-      "expected": "Application permissions, client secrets, and Key Vault design",
-      "evidence": "Record as outside this pilot's delegated-only scope. If the app requires this path, flag a scope decision; do not generate or request secrets."
+      "expected": "Application permissions, client secrets, Key Vault, and secret rotation design",
+      "evidence": "Record as outside this pilot's delegated-only, non-secret scope. If the app requires this path, flag a scope decision; do not generate or request secrets. Note that the existing DVAA Terraform deployment can overwrite manually added Databricks secrets."
     }
   ]
 };
@@ -333,13 +361,14 @@ const prompt=[
  'Confirm databricks-app-provisioning and its helper scripts can be loaded. Record supporting Databricks skills and documentation access separately; no Launchpad MCP connection is required.',
  'Evaluate every rule below. The implementation field describes skill capability reported in Jira, not a pass for this app. A pass requires evidence for this app and commit.',
  'Separate scaffold verification from runtime readiness. ENTRA_CLIENT_ID=pending-infra-deploy is expected before infrastructure execution; the actual Entra registration remains pending. YAML output wiring and definitions created with --skip-run true do not prove execution.',
- 'For administrator/runtime gates without accessible proof use needs_review or not_run and record owner, blocker, and next action. Deferred app-only credentials are not_applicable only if the app does not require that path; otherwise record needs_review and a scope decision.',
+ 'Where the implementation field says Partial or Partially implemented, a missing output caused by the unfinished skill phase is needs_review with next_action naming the pending skill work, not fail. Secrets in generated files are always fail.',
+ 'For administrator/runtime gates without accessible proof use needs_review or not_run and record owner, blocker, and next action. Cite the consent or access ticket (for example HELP-71482) as the blocker where one exists. Deferred app-only credentials are not_applicable only if the app does not require that path; otherwise record needs_review and a scope decision.',
  'Do not create resources, modify files, start apps, run pipelines, deploy, change access, or create secrets. Use existing read-only evidence and repository-defined non-mutating checks.',
  'Return a table using resultFields below. Report local readiness, scaffold verification, and runtime gates separately. This result does not replace the separate application-code conformance report.',
  JSON.stringify(provisioningVerification,null,2)
 ].join('\n\n');
 function provisioningTable(stage){
- return '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Check</th><th>Skill status</th><th>Evidence to verify</th><th>Owner / handoff</th></tr></thead><tbody>'+provisioningVerification.rules.filter(rule=>rule.stage===stage).map(rule=>'<tr><td><code>'+esc(rule.id)+'</code><br><strong>'+esc(rule.title)+'</strong></td><td>'+esc(rule.implementation)+'</td><td>'+esc(rule.expected)+'<p>'+esc(rule.evidence)+'</p></td><td>'+esc(rule.owner)+'</td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Check</th><th>Skill status</th><th>Evidence to verify</th><th>Owner / handoff</th></tr></thead><tbody>'+provisioningVerification.rules.filter(rule=>rule.stage===stage).map(rule=>'<tr><td><code>'+esc(rule.id)+'</code><br><strong>'+esc(rule.title)+'</strong></td><td>'+(/^partial/i.test(rule.implementation)?'<span class="pill">Partial</span> ':'')+esc(rule.implementation)+'</td><td>'+esc(rule.expected)+'<p>'+esc(rule.evidence)+'</p></td><td>'+esc(rule.owner)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 document.addEventListener('click',event=>{
  if(event.target.closest('#download-provisioning-rules'))downloadText(JSON.stringify(provisioningVerification,null,2)+'\n','fde-provisioning-verification-'+provisioningVerification.version+'.json','application/json');
@@ -347,11 +376,11 @@ document.addEventListener('click',event=>{
 function verification(){
  const g=groups[3];
  return heading('Readiness / 04','Verify the outputs. Track the gates.','Check your app against Stacie’s provisioning workflow, then identify the evidence still needed for deployment.')+
- '<div class="panel tint"><h3>Scaffold verified is a milestone of its own</h3><p>Repository provisioning, local AppKit scaffolding, delegated Entra Bicep, variable groups, and pipeline definitions are implemented. Live registration and deployment require separate approvals and execution.</p><p>Source: <a href="'+provisioningVerification.source.url+'" target="_blank" rel="noopener">Stacie’s implementation table in REQ-1895</a> · reported November 23, 2026 · reviewed November 30, 2026. Skill status is reported capability; confirm each output in your own project.</p></div>'+
+ '<div class="panel tint"><h3>Scaffold verified is a milestone of its own</h3><p>Repository provisioning and protection, local AppKit scaffolding, delegated Entra Bicep, the variable group with its pipeline authorization and manage permission, and pipeline definitions are implemented. Delegated Entra auth configuration is partially implemented. The infra pipeline run is scripted but waits on admin consent; live app deployment has not been tested end-to-end.</p><p>Source: <a href="'+provisioningVerification.source.url+'" target="_blank" rel="noopener">Stacie’s implementation table in REQ-1895</a> · reported November 30, 2026 · reviewed December 1, 2026. Skill status is reported capability; confirm each output in your own project.</p></div>'+
  '<div class="columns"><section><div class="panel"><h3>Run the verification in Codex</h3><p>Open the application repository and use this read-only prompt. It includes the complete verification contract and evidence requirements.</p><textarea readonly class="fullprompt" aria-label="Codex provisioning verification prompt">'+esc(prompt)+'</textarea><div class="toolbar"><button class="btn" data-copy="preflight">Copy verification prompt</button><button class="btn secondary" data-download="preflight">Download prompt</button><button class="btn secondary" id="download-provisioning-rules">Download verification rules JSON</button></div></div></section><section><div class="panel"><h3>Future Databricks validator</h3><p>The planned Databricks app and MCP server will automatically validate FDE apps produced with Stacie’s provisioning skill. Stable check IDs, expected artifacts, evidence, and stage boundaries below form the starting validation contract.</p><p>Today, your local agent performs these checks and you record the results here.</p></div><div class="panel"><h3>Two complementary reviews</h3><p>This page verifies provisioning outputs and readiness. <a href="#build">App conformance</a> reviews application code against Metric View Hub. Scaffold checks can pass while runtime gates still need review.</p></div></section></div>'+
  '<h2 class="section-title">Verify implemented outputs</h2>'+provisioningTable('scaffold')+
  '<div class="section-head"><h2 class="section-title">Record evidence for this project</h2><span>'+completed(g)+' / '+g.items.length+' confirmed</span></div><p>Check each item only after its evidence is confirmed. The new provisioning checks start unchecked; earlier general permission confirmations do not satisfy them.</p>'+checks(g)+
- '<h2 class="section-title" style="margin-top:28px">Administrator and runtime gates</h2><p>The November 23 update reports infrastructure execution pending TIS consent. Record current approval and run evidence below, separately from scaffold completion.</p>'+provisioningTable('runtime')+
+ '<h2 class="section-title" style="margin-top:28px">Administrator and runtime gates</h2><p>The November 30 update reports the infra pipeline run is scripted and waiting on TIS admin consent for the infrastructure service connection (HELP-71482). Redirect URIs are still placeholders, and the deployment pipeline has not been tested end-to-end. Record current approval and run evidence below, separately from scaffold completion.</p>'+provisioningTable('runtime')+
  '<label class="evidence-label">Runtime blockers, approval references, owner, and next action<textarea data-note="provisioning-runtime-evidence" aria-label="Runtime gate evidence" placeholder="For each check ID: status, evidence, owner, blocker, next action.">'+esc(state.notes['provisioning-runtime-evidence']||'')+'</textarea></label>'+
  '<h2 class="section-title" style="margin-top:28px">Deferred scope</h2>'+provisioningTable('deferred')+
  '<div class="toolbar"><a href="#build" class="btn">Continue to app conformance</a></div>';
