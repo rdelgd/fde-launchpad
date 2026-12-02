@@ -1,0 +1,104 @@
+{
+  "version": "2026.12.01",
+  "format": "fde-onboarding-checklist",
+  "groups": [
+    {
+      "id": "access",
+      "title": "Access and approvals",
+      "checks": [
+        [
+          "cohort",
+          "Confirm cohort and sponsor",
+          "Program lead"
+        ],
+        [
+          "entra",
+          "Confirm approved Entra group",
+          "TIS"
+        ],
+        [
+          "databricks",
+          "Confirm development workspace access",
+          "DVAA"
+        ],
+        [
+          "admin",
+          "Confirm laptop administrator access when needed",
+          "TIS"
+        ],
+        [
+          "repo",
+          "Confirm assigned Azure DevOps project and contribution access",
+          "App Dev"
+        ],
+        [
+          "openai",
+          "Confirm approved coding-harness access and billing",
+          "App Dev"
+        ]
+      ]
+    },
+    {
+      "id": "environment",
+      "title": "Local environment",
+      "checks": [
+        [
+          "vscode",
+          "Open the repository in the approved editor",
+          "FDE"
+        ],
+        [
+          "codex",
+          "Confirm Codex or Claude Code can read the intended working directory",
+          "FDE"
+        ],
+        [
+          "api-auth",
+          "Authenticate the selected harness using the approved method; never paste keys into chat",
+          "FDE / App Dev"
+        ],
+        [
+          "node",
+          "Verify the cohort-approved Node.js runtime",
+          "FDE"
+        ],
+        [
+          "npm",
+          "Verify the repository-selected package manager (npm or pnpm)",
+          "FDE"
+        ],
+        [
+          "plugin",
+          "Load this Launchpad plugin and the separate provisioning skill",
+          "FDE"
+        ]
+      ]
+    },
+    {
+      "id": "databricks",
+      "title": "Databricks setup",
+      "checks": [
+        [
+          "cli",
+          "Verify Databricks CLI availability",
+          "FDE"
+        ],
+        [
+          "auth",
+          "Explicitly select workspace and profile; verify identity with a read-only command",
+          "FDE / DVAA"
+        ],
+        [
+          "skills",
+          "Load the required Databricks and Servco skills and their helper scripts",
+          "FDE"
+        ],
+        [
+          "mcp",
+          "If configured, verify the documentation MCP; use official docs if unavailable and record the limitation",
+          "FDE"
+        ]
+      ]
+    }
+  ]
+}

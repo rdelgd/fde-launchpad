@@ -1,0 +1,11 @@
+{
+  "name": "fde-launchpad-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "node --test tests/plugin.test.mjs",
+    "check": "node scripts/check-package.mjs",
+    "package": "node scripts/package-plugin.mjs"
+  }
+}

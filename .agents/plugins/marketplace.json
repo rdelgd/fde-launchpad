@@ -1,0 +1,20 @@
+{
+  "name": "servco-fde",
+  "interface": {
+    "displayName": "Servco FDE"
+  },
+  "plugins": [
+    {
+      "name": "fde-launchpad",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fde-launchpad"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

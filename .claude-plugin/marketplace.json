@@ -1,0 +1,13 @@
+{
+  "name": "servco-fde",
+  "owner": {
+    "name": "Servco FDE"
+  },
+  "plugins": [
+    {
+      "name": "fde-launchpad",
+      "source": "./plugins/fde-launchpad",
+      "description": "Local FDE onboarding, provisioning verification, application conformance, and portable evidence reports."
+    }
+  ]
+}

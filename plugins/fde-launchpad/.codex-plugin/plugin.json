@@ -1,0 +1,6 @@
+{
+  "name": "fde-launchpad",
+  "version": "0.1.0",
+  "description": "Local FDE onboarding, provisioning verification, application conformance, and portable evidence reports.",
+  "skills": "./skills/"
+}

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const check = spawnSync(process.execPath, [path.join(root, 'scripts/check-package.mjs')], {stdio: 'inherit'});
+if (check.status !== 0) process.exit(check.status || 1);
+const dir = path.join(root, 'release'); fs.mkdirSync(dir, {recursive: true});
+const archive = path.join(dir, 'fde-launchpad-0.1.0.tar.gz');
+const result = spawnSync('tar', ['-czf', archive, '-C', path.join(root, 'plugins'), 'fde-launchpad'], {stdio: 'inherit'});
+if (result.status !== 0) throw Error('Packaging requires tar in PATH.');
+console.log(archive);

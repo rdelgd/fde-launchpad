@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fde-launchpad",
+  "version": "0.1.0",
+  "description": "Local FDE onboarding, provisioning verification, application conformance, and portable evidence reports.",
+  "repository": "https://github.com/rdelgd/fde-launchpad",
+  "author": {
+    "name": "Servco FDE"
+  },
+  "keywords": [
+    "fde",
+    "databricks",
+    "conformance",
+    "onboarding"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/fde-onboarding/SKILL.md",
+      "interface": {
+        "displayName": "FDE Launchpad",
+        "shortDescription": "Verify FDE apps locally",
+        "developerName": "Servco FDE",
+        "category": "Productivity",
+        "capabilities": []
+      }
+    }
+  }
+}

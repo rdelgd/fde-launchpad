@@ -1,133 +1,140 @@
 # FDE Launchpad
 
-FDE Launchpad helps Servco Forward Deployed Engineers verify that the applications they build meet the organization’s engineering expectations.
+FDE Launchpad is an **agent plugin for coding harnesses**, including Codex and Claude Code. It guides Servco FDE onboarding, verifies apps produced by the provisioning skill, reviews application conformance against Metric View Hub, and manages the resulting evidence locally.
 
-The planned product is a **Databricks application with an MCP server that automatically validates FDE applications created using the `databricks-app-provisioning` agent skill**. It will give engineers and their agents a consistent answer to three questions:
+Install the plugin in your harness, open your application repository, and ask:
 
-- Were the expected application and infrastructure artifacts created correctly?
-- Does the application conform to the required architecture, identity, data, and quality controls?
-- What evidence, permissions, or deployment steps are still needed before the application can move forward?
+> Use FDE Launchpad to verify this app. Start with readiness, review provisioning outputs, then assess application conformance and save the reports locally.
 
-The current Launchpad website provides the onboarding guide, verification rules, local agent prompts, and report viewer that establish the foundation for that service.
+The agent uses its normal file and terminal capabilities. Launchpad packages the workflows, versioned rules, and deterministic report tools. There is no hosted runtime, Databricks application, OAuth registration, or Launchpad MCP connection to configure.
 
-[Open FDE Launchpad](https://servco-fde-launchpad.servco.chatgpt.site/)
+## Workflows
 
-## Why this app exists
-
-An agent can scaffold a repository, generate infrastructure configuration, and prepare deployment pipelines quickly. Those outputs still need verification.
-
-A generated Entra registration template does not establish that the registration exists. A pipeline definition does not prove that a deployment ran. A successful personal login does not establish that the deployment identity has the required permissions.
-
-Launchpad makes these distinctions explicit. It turns engineering expectations into versioned checks with identifiable evidence, findings, and next actions.
-
-## Relationship to the provisioning skill
-
-The provisioning skill creates and prepares FDE applications. Launchpad verifies the resulting artifacts and, when authorized evidence is available, their deployed configuration.
-
-The validation model covers two complementary reviews:
-
-| Review | What it evaluates |
+| Skill | What it does |
 | --- | --- |
-| Provisioning verification | Azure DevOps repositories and protections, local AppKit scaffolding, delegated Entra Bicep, variable groups, pipeline configuration, PR handoff, and administrator requirements. |
-| Application conformance | Application structure, runtime configuration, identity, secret handling, governed data access, application state, API behavior, tests, and operations. |
+| `fde-onboarding` | Walk through approved access, local environment, and Databricks setup; resume portable progress. |
+| `fde-preflight` | Verify local tools, repo identity, selected workspace/profile, and available skills. |
+| `fde-provisioning-review` | Assess 20 provisioning checks across scaffold outputs, runtime gates, and deferred scope. |
+| `fde-conformance-review` | Assess 21 application controls against the pinned Metric View Hub reference. |
+| `fde-reports` | Validate, save, list, review, export, and hand off JSONL reports and onboarding progress. |
 
-Metric View Hub supplies concrete reference patterns for application conformance. Applications may differ in functionality and implementation when they preserve the controls’ intent and provide supporting evidence.
+The separate `databricks-app-provisioning` skill creates apps and resources. Launchpad verifies its outputs. Both can be installed in the same harness. Provider CLIs and account access are needed only for the checks that use them.
 
-## Planned Databricks experience
+## Install
 
-An FDE or their agent will request an assessment of a specific application and commit through the Databricks app or its MCP tools.
+Requires Node.js 20+ and a harness version supporting plugins and Agent Skills. No npm dependencies are required to use the plugin.
 
-The intended service will:
+### Codex
 
-1. Select the applicable versioned verification rules.
-2. Obtain application evidence through an explicitly authorized access path.
-3. Run the checks supported by that evidence.
-4. Distinguish confirmed failures from checks that need additional evidence or access.
-5. Produce findings with stable check IDs, evidence references, owners, and next actions.
-6. Make the assessment available to the FDE and their agent, including a portable JSONL export.
-
-Repository access, evidence transfer, execution location, service identity, authentication, and report storage for the Databricks service remain design decisions. The current local assessment model is the starting point; moving validation into Databricks must make any new access boundary explicit.
-
-## Verify each stage independently
-
-Provisioning readiness and deployment readiness are separate outcomes.
-
-| Stage | Evidence |
-| --- | --- |
-| Scaffold | Repository and branch policies, application files, Bicep, variable declarations, pipeline YAML and definitions, and handoff documentation. |
-| Runtime | Administrator grants, infrastructure run results, actual Entra registration, deployment identity, workspace authorization, deployed commit, app URL, and redirect URIs. |
-| Deferred scope | Requirements outside the current delegated-permission provisioning path, including app-only credentials and Key Vault integration. |
-
-The provisioning contract currently defines **20 checks**: twelve for scaffold outputs (including partially implemented phases), seven for administrator/runtime gates, and one for deferred scope. Contract version `2026.12.01` reflects the November 30 implementation update and its admin-consent blocker, HELP-71482. Its implementation labels reflect the provisioning workflow reported in [REQ-1895](https://servco.atlassian.net/browse/REQ-1895); they do not automatically mark any individual application as passing.
-
-The separate application conformance specification currently defines **21 controls** against a pinned Metric View Hub reference commit.
-
-## What works today
-
-The current implementation is hosted on ChatGPT Sites as a Cloudflare Worker application. FDEs can:
-
-1. Follow the access, environment, and Databricks setup guide.
-2. Download the provisioning verification rules or application conformance specification.
-3. Run the supplied assessment prompt in Codex with the application repository open locally.
-4. Record provisioning evidence and unresolved runtime gates.
-5. Generate an application conformance JSONL report locally.
-6. Import the conformance report into Launchpad to check its structure, review status counts and blockers, and download it.
-7. Save and share onboarding progress through a separate JSONL progress file.
-
-The provisioning rules JSON, application conformance JSONL, and onboarding progress JSONL serve different purposes. The current conformance viewer does not import arbitrary provisioning results as conformance reports.
-
-The Databricks application and its automatic validation service are planned; this repository currently contains the Sites implementation and the starting verification contract.
-
-## Assessment principles
-
-- A pass requires evidence for the assessed application, commit, and environment.
-- Missing access or unavailable runtime evidence should remain visible as `needs_review` or `not_run`.
-- Provisioning checks distinguish generated configuration from successful execution.
-- Assessments inspect and report; provisioning, permission changes, pipeline execution, and deployment are separate actions.
-- The current workflow keeps source inspection and command execution in the FDE’s local environment.
-- Reports use concise evidence references and redacted outcomes. Credentials and secrets must not enter reports.
-- Conformance results support engineering review. They do not grant security approval or production release authorization.
-
-## Current integration constraint
-
-The Sites backend includes MCP report tools and D1 storage, but its private plugin has not been provisioned because of workspace permission restrictions encountered during dogfooding. The published user workflow therefore uses local assessment and browser import.
-
-This limitation concerns the current Sites integration. The planned Databricks app/MCP server will need its own verified hosting, identity, authorization, and connection design.
-
-## Repository guide
-
-| Path | Purpose |
-| --- | --- |
-| `site/app.js` | Onboarding, provisioning verification, local assessment prompts, and report review UI. |
-| `site/provisioning-verification.json` | Versioned provisioning checks and expected evidence; starting contract for the planned validator. |
-| `site/conformance-spec.js` | Application conformance controls, report rules, and pinned Metric View Hub reference. |
-| `site/progress-store.js` | JSONL onboarding progress format and normalization. |
-| `worker/index.js` | Sites Worker routes, MCP tools, and report APIs. |
-| `drizzle/` | D1 report-storage migration. |
-| `scripts/` | Build and verification scripts. |
-| `site/toolkit/` | Screenshots used in the FDE toolkit guide. |
-| `site/FDE-Launchpad.html` | Generated portable HTML application. |
-| `dist/` | Generated Sites deployment output. |
-| `docs/seed.md` | Historical project context and the reasoning behind the conformance pivot. |
-
-## Build and verify the current implementation
-
-Run from the repository root with Node.js:
+Register this private GitHub repo as a marketplace, using your existing GitHub access:
 
 ```bash
-node scripts/build-portable.cjs
-node scripts/check-provisioning.cjs
-node scripts/check-progress.cjs
-node scripts/check-local-save.cjs
-node scripts/build-worker.cjs
-node scripts/validate-worker.cjs
-node scripts/check-worker-mcp.mjs
+codex plugin marketplace add rdelgd/fde-launchpad
+codex plugin add fde-launchpad@servco-fde
 ```
 
-Build the portable app before building the Worker so its embedded downloadable HTML is current. Sites hosting configuration lives in `.openai/hosting.json`.
+If your Codex surface manages installs through its Plugins UI, register the marketplace and select **FDE Launchpad** there. Start a new session in the application repo and ask it to use `fde-onboarding`. CLI availability varies by installed version; use `codex plugin --help` to inspect it.
 
-## Next development milestone
+For local development, register the cloned repository root:
 
-Turn the documented verification contract into executable checks within a Databricks app/MCP server. Establish the authorized evidence inputs and execution model, implement the checks with repeatable fixtures, and dogfood against Metric View Hub and applications generated by the provisioning skill.
+```bash
+codex plugin marketplace add /absolute/path/to/fde-launchpad
+```
 
-The goal is a reusable validation service for FDE applications, with findings that an engineer or agent can inspect, act on, and verify again.
+### Claude Code
+
+```bash
+claude plugin marketplace add rdelgd/fde-launchpad
+claude plugin install fde-launchpad@servco-fde
+```
+
+For a session using a local checkout:
+
+```bash
+claude --plugin-dir /absolute/path/to/fde-launchpad/plugins/fde-launchpad
+```
+
+Then invoke a workflow such as `/fde-launchpad:fde-provisioning-review` or ask for it in conversation.
+
+### Other Agent Plugins clients
+
+Load `plugins/fde-launchpad/`, the self-contained package containing `plugin.json` and `skills/`. The root manifest follows [Agent Plugins 1.0](https://agent-plugins.org/). Client-specific installation and permission controls still apply. Codex and Claude Code adapters use the same skill and runtime files.
+
+See [installation and verification](docs/installation.md) for a first-run check and troubleshooting.
+
+## An assessment in practice
+
+1. Open the app repo and identify its commit, dirty state, and approved environment.
+2. Run preflight; distinguish installed tools from authenticated access and deployment grants.
+3. Review the applicable rules with the local agent. It inspects source and authorized metadata, records evidence, and uses `needs_review` when it cannot verify a check.
+4. Generate separate provisioning and application-conformance JSONL reports.
+5. Validate report structure and consistency with the local CLI.
+6. Save immutable report snapshots under the application repo’s `.fde-launchpad/reports/`.
+7. Review history and findings in the harness. Export JSONL, a remediation plan, or a handoff when needed.
+
+A generated artifact, successful deployment, and release approval are different outcomes. Validation does not silently provision, deploy, grant access, or repair source. The agent must inspect scripts before running checks and follow the harness’s normal execution controls.
+
+## Rules and evidence
+
+- `rules/provisioning.json`: 20 checks, version `2026.12.01`, incorporating the November 30 REQ-1895 implementation table.
+- `rules/conformance.json`: 21 application controls, version `2026.11`, referencing a pinned Metric View Hub commit.
+- `rules/onboarding.json`: access, environment, and Databricks readiness checks.
+
+Paths above are relative to `plugins/fde-launchpad/`.
+
+Provisioning records use `check_id` and a stage; conformance records use `control_id`. Every report records project, commit, rule version, evidence, findings, and a summary. Existing check IDs remain stable.
+
+A pass requires evidence. Partially implemented provisioning phases may produce `needs_review`; secret exposure is a failure. Runtime gates need runtime evidence, including current admin consent, deployment identity and actual app state. Historical ticket references are context to verify, not proof of current approval.
+
+Report validation checks completeness and internal consistency. The agent and engineering reviewer remain responsible for the truth and adequacy of evidence.
+
+## Local CLI
+
+From the cloned repo root:
+
+```bash
+node plugins/fde-launchpad/bin/launchpad.mjs help
+node plugins/fde-launchpad/bin/launchpad.mjs spec --kind provisioning
+node plugins/fde-launchpad/bin/launchpad.mjs draft --repo /absolute/app --kind provisioning --out /absolute/app/provisioning-draft.jsonl
+node plugins/fde-launchpad/bin/launchpad.mjs validate --file /absolute/app/provisioning-draft.jsonl
+node plugins/fde-launchpad/bin/launchpad.mjs save --repo /absolute/app --file /absolute/app/provisioning-draft.jsonl
+node plugins/fde-launchpad/bin/launchpad.mjs list --repo /absolute/app
+```
+
+A draft contains `not_run` checks; saving it records an unassessed report, not a pass. Use the corresponding review skill to fill findings and evidence. CLI exit codes: `0` success/valid structure, `1` invalid report, `2` usage or I/O error. A structurally valid report may contain failures.
+
+Quote paths containing spaces. The same Node entrypoint works in PowerShell; use absolute Windows paths there. Output files are created exclusively and never overwrite existing files. Report IDs are SHA-256 content hashes. See the [execution contract](plugins/fde-launchpad/references/workflow.md) for all commands.
+
+## Data and portability
+
+Everything stays in the selected application repository unless the user separately shares an export. No automatic upload, telemetry, or server storage is configured.
+
+Onboarding progress remains compatible with the former website’s JSONL format. Import it into a repo without an existing progress store; confirmations, notes, and participant IDs survive. Assessment reports and onboarding progress use separate formats.
+
+Keep `.fde-launchpad/` out of application source control. Review exported reports before sharing them through an approved channel. Basic secret-pattern checks are a guard, not a guarantee that prose is sanitized.
+
+## Repository
+
+```text
+plugins/fde-launchpad/  Portable plugin, harness adapters, skills, local CLI, rules
+.agents/plugins/       Codex marketplace
+.claude-plugin/        Claude Code marketplace
+tests/                 Assessment, storage, migration, and CLI regression tests
+scripts/               Package validation and release packaging
+docs/                  Installation, migration, and historical context
+legacy/sites/          Archived website / Worker source and build outputs
+```
+
+The deployed Sites website is historical and is not needed to use the plugin. The standalone Databricks app/MCP server direction has been superseded. [Migration notes](docs/plugin-migration.md) explain how the website’s functionality maps to the plugin.
+
+## Development
+
+```bash
+npm test
+npm run check
+npm run package
+```
+
+Tests and manifest checks require no dependency installation. Packaging uses `tar` and writes `release/fde-launchpad-0.1.0.tar.gz`, containing only the plugin. Node tests cover both report kinds, missing and duplicate checks, version drift, summary validation, exceptions, secret-like input, path isolation, output protection, content-addressed storage, website progress migration, and CLI execution outside the plugin directory.
+
+Actual skill reasoning still needs a dogfood run inside your installed harness against an application. Package/runtime tests do not prove model judgment or remote platform permissions.
